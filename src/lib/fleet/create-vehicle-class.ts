@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { writeAuditLog } from "@/lib/audit/write-audit-log";
 import { requireRoleAction } from "@/lib/auth/require-role";
+import { refreshPublicSite } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import { vehicleClasses } from "@/lib/db/schema";
 import {
@@ -63,6 +64,7 @@ export async function createVehicleClass(
     return { error: uniqueMessage(error, "The vehicle class could not be saved.") };
   }
 
+  refreshPublicSite();
   redirect("/admin/fleet/classes");
 }
 
@@ -98,6 +100,7 @@ export async function updateVehicleClass(
     return { error: uniqueMessage(error, "The vehicle class could not be updated.") };
   }
 
+  refreshPublicSite();
   return { success: "Vehicle class updated." };
 }
 
@@ -120,6 +123,7 @@ export async function deactivateVehicleClass(id: string): Promise<void> {
     entityId: id,
   });
 
+  refreshPublicSite();
   redirect("/admin/fleet/classes");
 }
 
@@ -145,6 +149,7 @@ export async function deleteVehicleClass(id: string): Promise<void> {
       entityId: id,
     });
 
+    refreshPublicSite();
     redirect("/admin/fleet/classes");
   }
 
@@ -155,5 +160,6 @@ export async function deleteVehicleClass(id: string): Promise<void> {
     entityId: id,
   });
 
+  refreshPublicSite();
   redirect("/admin/fleet/classes");
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { retryPublicPageSoon } from "@/lib/cache/public-site";
 import { log } from "@/lib/logger";
 import { tryGetDb } from "@/lib/db";
 import { siteSettings } from "@/lib/db/schema";
@@ -34,6 +35,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     log("error", "Failed to load site settings.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return settingsForCurrentEnvironment();
   }
 }

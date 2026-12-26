@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { unstable_cache } from "next/cache";
+import { Suspense } from "react";
 
 import { CtaPanel } from "@/components/marketing/cta-panel";
-import { FleetCard } from "@/components/fleet/fleet-card";
-import { FleetFilters } from "@/components/fleet/fleet-filters";
+import { FleetBrowser, FleetResults } from "@/components/fleet/fleet-browser";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { PageBanner } from "@/components/marketing/page-banner";
 import { Section } from "@/components/marketing/page-intro";
@@ -17,28 +15,9 @@ import {
   itemListJsonLd,
 } from "@/lib/content/structured-data";
 import {
-  hasActivePublicFleetFilters,
-  parseFleetSearchParams,
-} from "@/lib/fleet/filters";
-import type { PublicFleetFilters } from "@/lib/fleet/filters";
-import {
   getPublicActiveClasses,
   getPublicModels,
 } from "@/lib/fleet/get-public-models";
-
-type FleetPageProps = {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-};
-
-const getCachedFleetData = unstable_cache(
-  async (filters: PublicFleetFilters) => {
-    const models = await getPublicModels(filters);
-    const classes = await getPublicActiveClasses();
-    return [models, classes] as const;
-  },
-  ["public-fleet"],
-  { revalidate: 300, tags: ["public-fleet"] },
-);
 
 export const metadata: Metadata = pageMetadata({
   title: PAGE_SEO.fleet.title,
@@ -46,13 +25,16 @@ export const metadata: Metadata = pageMetadata({
   path: "/fleet",
 });
 
-// Reads search params (filters/pagination), so it renders per request.
-export const dynamic = "force-dynamic";
-
-export default async function FleetPage({ searchParams }: FleetPageProps) {
-  const params = await searchParams;
-  const filters = parseFleetSearchParams(params);
-  const [models, classes] = await getCachedFleetData(filters);
+export default async function FleetPage() {
+  const publicModels = await getPublicModels();
+  const classes = await getPublicActiveClasses();
+  // The cards need neither the gallery nor custom specifications, so keep them
+  // out of the payload sent to the browser.
+  const models = publicModels.map((model) => ({
+    ...model,
+    images: [],
+    customSpecs: [],
+  }));
 
   return (
     <main>
@@ -85,40 +67,14 @@ export default async function FleetPage({ searchParams }: FleetPageProps) {
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-8 sm:px-6">
-        <FleetFilters classes={classes} filters={filters} />
-
-        {models.length === 0 ? (
-          <div className="mt-10 rounded-2xl bg-card p-8 ring-1 ring-border">
-            <h2 className="font-heading text-2xl">No cars match these filters</h2>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-              Try another class or seat count
-              {hasActivePublicFleetFilters(filters)
-                ? ", or clear the filters to see every published model."
-                : ". Published models will appear here once staff list them."}
-            </p>
-            {hasActivePublicFleetFilters(filters) ? (
-              <p className="mt-4 text-sm">
-                <Link href="/fleet" className="text-accent hover:underline">
-                  Clear filters
-                </Link>
-              </p>
-            ) : null}
-          </div>
-        ) : (
-          <>
-            <p className="mt-8 text-sm text-muted-foreground">
-              {models.length} {models.length === 1 ? "model" : "models"} published
-              for hire. You book a model or similar, not a plate.
-            </p>
-            <ul className="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {models.map((model) => (
-                <li key={model.id} className="reveal-on-scroll">
-                  <FleetCard model={model} />
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {/* The fallback is what the static HTML contains: the full fleet. */}
+        <Suspense
+          fallback={
+            <FleetResults models={models} classes={classes} filters={{}} />
+          }
+        >
+          <FleetBrowser models={models} classes={classes} />
+        </Suspense>
       </div>
       <Section className="pt-4 pb-20" reveal>
         <CtaPanel

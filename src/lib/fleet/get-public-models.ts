@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, desc, eq, gte, inArray, lte } from "drizzle-orm";
 
+import { retryPublicPageSoon } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import {
   vehicleClasses,
@@ -98,6 +99,7 @@ export async function getPublicModels(
     log("error", "Failed to load public fleet models.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
@@ -121,6 +123,7 @@ export async function getPublicActiveClasses() {
     log("error", "Failed to load public vehicle classes.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }

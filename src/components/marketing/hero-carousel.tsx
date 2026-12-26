@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/marketing/site-link";
 import { CalendarCheck, Car } from "lucide-react";
 
 import { COPY } from "@/lib/content/copy";
