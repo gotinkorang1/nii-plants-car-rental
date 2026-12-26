@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 
 import { writeAuditLog } from "@/lib/audit/write-audit-log";
 import { requireRoleAction } from "@/lib/auth/require-role";
+import { refreshPublicSite } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import {
   contentPageMedia,
@@ -60,19 +61,6 @@ function adminPathForKind(kind: string) {
 
 function adminListPath(kind: ContentPostKind) {
   return adminPathForKind(kind);
-}
-
-function publicPostPath(kind: ContentPostKind, slug: string) {
-  return kind === "gallery" ? "/gallery" : `/news/${slug}`;
-}
-
-function revalidatePost(kind: ContentPostKind, slug: string) {
-  revalidatePath(adminListPath(kind));
-  revalidatePath(publicPostPath(kind, slug));
-  revalidatePath("/news");
-  revalidatePath("/gallery");
-  revalidatePath("/");
-  revalidatePath("/sitemap.xml");
 }
 
 function parsePostForm(formData: FormData) {
@@ -168,7 +156,8 @@ export async function createContentPost(
     entityType: "content_page",
     metadata: { kind: parsed.data.kind },
   });
-  revalidatePost(parsed.data.kind, parsed.data.slug);
+  revalidatePath(adminListPath(parsed.data.kind));
+  refreshPublicSite();
   redirect(adminListPath(parsed.data.kind));
 }
 
@@ -225,7 +214,8 @@ export async function updateContentPost(
     entityType: "content_page",
     entityId: id,
   });
-  revalidatePost(parsed.data.kind, parsed.data.slug);
+  revalidatePath(adminListPath(parsed.data.kind));
+  refreshPublicSite();
   return { success: "Saved." };
 }
 
@@ -259,6 +249,7 @@ export async function createContentPage(
     action: "cms.page.create",
     entityType: "content_page",
   });
+  refreshPublicSite();
   redirect("/admin/content/pages");
 }
 
@@ -297,8 +288,7 @@ export async function updateContentPage(
     entityId: id,
   });
   revalidatePath("/admin/content/pages");
-  revalidatePath(`/${parsed.data.slug}`);
-  revalidatePath("/sitemap.xml");
+  refreshPublicSite();
   return { success: "Page saved." };
 }
 
@@ -310,7 +300,7 @@ export async function unpublishContentPage(id: string): Promise<void> {
   }
 
   const [page] = await db
-    .select({ slug: contentPages.slug, kind: contentPages.kind })
+    .select({ kind: contentPages.kind })
     .from(contentPages)
     .where(eq(contentPages.id, id))
     .limit(1);
@@ -319,15 +309,7 @@ export async function unpublishContentPage(id: string): Promise<void> {
     .update(contentPages)
     .set({ published: false, publishedAt: null })
     .where(eq(contentPages.id, id));
-  if (page) {
-    if (page.kind === "news" || page.kind === "blog" || page.kind === "video") {
-      revalidatePost(page.kind, page.slug);
-    } else if (page.kind === "gallery") {
-      revalidatePost("gallery", page.slug);
-    } else {
-      revalidatePath(`/${page.slug}`);
-    }
-  }
+  refreshPublicSite();
   const list = adminPathForKind(page?.kind ?? "page");
   revalidatePath(list);
   redirect(list);
@@ -341,17 +323,13 @@ export async function deleteContentPage(id: string): Promise<void> {
   }
 
   const [page] = await db
-    .select({ slug: contentPages.slug, kind: contentPages.kind })
+    .select({ kind: contentPages.kind })
     .from(contentPages)
     .where(eq(contentPages.id, id))
     .limit(1);
 
   await db.delete(contentPages).where(eq(contentPages.id, id));
-  if (page && (page.kind === "news" || page.kind === "blog" || page.kind === "video")) {
-    revalidatePost(page.kind, page.slug);
-  } else if (page?.kind === "gallery") {
-    revalidatePost("gallery", page.slug);
-  }
+  refreshPublicSite();
   redirect(adminPathForKind(page?.kind ?? "page"));
 }
 
@@ -386,6 +364,7 @@ export async function createFaq(
     action: "cms.faq.create",
     entityType: "faq",
   });
+  refreshPublicSite();
   redirect("/admin/content/faqs");
 }
 
@@ -406,8 +385,7 @@ export async function updateFaq(
   }
 
   await db.update(faqs).set(parsed.data).where(eq(faqs.id, id));
-  revalidatePath("/help/faqs");
-  revalidatePath("/");
+  refreshPublicSite();
   revalidatePath("/admin/content/faqs");
   return { success: "FAQ saved." };
 }
@@ -420,6 +398,7 @@ export async function deleteFaq(id: string): Promise<void> {
   }
 
   await db.delete(faqs).where(eq(faqs.id, id));
+  refreshPublicSite();
   redirect("/admin/content/faqs");
 }
 
@@ -487,6 +466,7 @@ export async function updateMediaAsset(
     .update(mediaAssets)
     .set({ altText: parsed.data.altText })
     .where(eq(mediaAssets.id, id));
+  refreshPublicSite();
   return { success: "Alt text saved." };
 }
 
@@ -610,9 +590,7 @@ export async function updateSiteSettings(
       });
   }
 
-  revalidatePath("/");
-  revalidatePath("/contact");
-  revalidatePath("/help/requirements");
+  refreshPublicSite();
   return { success: "Site settings saved." };
 }
 
@@ -658,6 +636,6 @@ export async function updateOperationalSettings(
       });
   }
 
-  revalidatePath("/book");
+  refreshPublicSite();
   return { success: "Operational controls updated." };
 }

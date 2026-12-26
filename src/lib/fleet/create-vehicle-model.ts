@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { writeAuditLog } from "@/lib/audit/write-audit-log";
 import { requireRoleAction } from "@/lib/auth/require-role";
+import { refreshPublicSite } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import { vehicleModels } from "@/lib/db/schema";
 import {
@@ -161,6 +162,7 @@ export async function createVehicleModel(
     });
   }
 
+  refreshPublicSite();
   redirect("/admin/fleet/models");
 }
 
@@ -233,6 +235,7 @@ export async function updateVehicleModel(
     entityId: id,
   });
 
+  refreshPublicSite();
   return { success: "Vehicle model updated." };
 }
 
@@ -255,6 +258,7 @@ export async function unpublishVehicleModel(id: string): Promise<void> {
     entityId: id,
   });
 
+  refreshPublicSite();
   redirect("/admin/fleet/models");
 }
 
@@ -273,6 +277,7 @@ export async function deleteVehicleModel(id: string): Promise<void> {
       .set({ published: false })
       .where(eq(vehicleModels.id, id));
 
+    refreshPublicSite();
     redirect("/admin/fleet/models");
   }
 
@@ -283,5 +288,6 @@ export async function deleteVehicleModel(id: string): Promise<void> {
     entityId: id,
   });
 
+  refreshPublicSite();
   redirect("/admin/fleet/models");
 }

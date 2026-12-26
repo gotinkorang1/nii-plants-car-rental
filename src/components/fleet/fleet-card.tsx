@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import { Armchair, Cog, Droplets, Eye, Snowflake } from "lucide-react";
 
+import { SiteLink as Link } from "@/components/marketing/site-link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CatalogueDailyRate } from "@/components/fleet/catalogue-daily-rate";

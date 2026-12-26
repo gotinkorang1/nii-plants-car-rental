@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 
 import { writeAuditLog } from "@/lib/audit/write-audit-log";
 import { requireRoleAction } from "@/lib/auth/require-role";
+import { refreshPublicSite } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import { vehicleImages } from "@/lib/db/schema";
 import {
@@ -74,6 +75,7 @@ export async function uploadVehicleImage(
     entityId: modelId,
   });
   revalidatePath(`/admin/fleet/models/${modelId}`);
+  refreshPublicSite();
   return { success: "Image uploaded." };
 }
 
@@ -121,6 +123,7 @@ export async function updateVehicleImage(
     .where(eq(vehicleImages.id, imageId));
 
   revalidatePath(`/admin/fleet/models/${image.vehicleModelId}`);
+  refreshPublicSite();
   return { success: "Image updated." };
 }
 
@@ -155,6 +158,7 @@ export async function deleteVehicleImage(imageId: string): Promise<void> {
     entityId: image.vehicleModelId,
   });
   revalidatePath(`/admin/fleet/models/${image.vehicleModelId}`);
+  refreshPublicSite();
 }
 
 export async function markVehicleImagePrimary(imageId: string): Promise<void> {
@@ -184,4 +188,5 @@ export async function markVehicleImagePrimary(imageId: string): Promise<void> {
     .where(eq(vehicleImages.id, imageId));
 
   revalidatePath(`/admin/fleet/models/${image.vehicleModelId}`);
+  refreshPublicSite();
 }

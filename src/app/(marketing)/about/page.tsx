@@ -377,7 +377,7 @@ export default function AboutPage() {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  niiplantslogistics.com
+                  {new URL(outfit.href).host.replace(/^www\./, "")}
                 </a>
               ) : null}
             </li>

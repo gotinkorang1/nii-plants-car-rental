@@ -13,6 +13,13 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
+// An empty list still opts the route into ISR: each page is rendered on its
+// first visit, then served from the cache instead of on every request. Unknown
+// addresses (mostly bots) get a cached 404 the same way.
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   if (isReservedPublicSlug(slug)) {

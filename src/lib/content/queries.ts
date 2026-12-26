@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
+import { retryPublicPageSoon } from "@/lib/cache/public-site";
 import { PUBLIC_FAQS } from "@/lib/content/copy";
 import { tryGetDb } from "@/lib/db";
 import {
@@ -53,6 +54,7 @@ export async function getPublishedFaqs(category?: string) {
     log("error", "Failed to load published FAQs.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return fallback;
   }
 }
@@ -80,7 +82,8 @@ export async function getPublishedContentPage(slug: string) {
     log("error", "Failed to load published CMS page.", {
       error: error instanceof Error ? error.message : "unknown",
     });
-    return null;
+    // Returning null would cache a 404 for a page that exists.
+    throw error;
   }
 }
 
@@ -105,6 +108,7 @@ export async function getPublishedContentPages() {
     log("error", "Failed to load published CMS pages.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
@@ -133,6 +137,7 @@ export async function getPublicLocations() {
     log("error", "Failed to load public locations.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
@@ -166,6 +171,7 @@ export async function getPublicOfficePickupLocations() {
     log("error", "Failed to load office pickup locations.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
@@ -253,6 +259,7 @@ export async function listPublishedStoryRows() {
     log("error", "Failed to load published stories.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
@@ -295,7 +302,8 @@ export async function getPublishedStoryRow(slug: string) {
     log("error", "Failed to load a published story.", {
       error: error instanceof Error ? error.message : "unknown",
     });
-    return null;
+    // Returning null would cache a 404 for a story that exists.
+    throw error;
   }
 }
 
@@ -348,6 +356,7 @@ export async function listPublishedGalleryRows() {
     log("error", "Failed to load published gallery albums.", {
       error: error instanceof Error ? error.message : "unknown",
     });
+    await retryPublicPageSoon();
     return [];
   }
 }
