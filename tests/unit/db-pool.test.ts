@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { resolvePostgresClientOptions } from "@/lib/db/postgres-options";
 
@@ -11,6 +11,7 @@ describe("postgres client pool options", () => {
       ),
     ).toEqual({
       max: 1,
+      max_pipeline: 100,
       prepare: true,
       idle_timeout: 20,
       connect_timeout: 8,
@@ -22,6 +23,17 @@ describe("postgres client pool options", () => {
     });
   });
 
+  it("turns pipelining off on the transaction pooler during a build only", () => {
+    const url =
+      "postgres://postgres.abc:secret@aws-0-eu-west-1.pooler.supabase.com:6543/postgres";
+    // 0 breaks transactions, so it must never reach the running site.
+    expect(resolvePostgresClientOptions(url, "").max_pipeline).toBe(100);
+
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    expect(resolvePostgresClientOptions(url, "").max_pipeline).toBe(0);
+    vi.unstubAllEnvs();
+  });
+
   it("disables prepared statements on the transaction pooler and allows concurrent queries", () => {
     expect(
       resolvePostgresClientOptions(
@@ -30,6 +42,7 @@ describe("postgres client pool options", () => {
       ),
     ).toEqual({
       max: 5,
+      max_pipeline: 100,
       prepare: false,
       idle_timeout: 20,
       connect_timeout: 8,

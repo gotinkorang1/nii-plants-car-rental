@@ -2,6 +2,7 @@ import { asOptionalString } from "@/lib/env";
 
 export type PostgresClientOptions = {
   max: number;
+  max_pipeline: number;
   prepare: boolean;
   idle_timeout: number;
   connect_timeout: number;
@@ -15,6 +16,8 @@ export type PostgresClientOptions = {
 const TRANSACTION_POOLER_PORT = "6543";
 const DEFAULT_POOL = 5;
 const MAX_APP_POOL = 10;
+/** The postgres.js default. */
+const DEFAULT_MAX_PIPELINE = 100;
 
 function parseConnectionUrl(connectionString: string): URL | null {
   try {
@@ -44,10 +47,12 @@ export function resolvePostgresClientOptions(
   const configured = asOptionalString(poolMaxEnv);
   const parsed = configured ? Number.parseInt(configured, 10) : Number.NaN;
   const hasExplicitMax = Number.isInteger(parsed) && parsed > 0;
-  // Transaction-mode Supavisor cannot pipeline. postgres.js still pipelines
-  // concurrent queries on one connection when max is 1, which hangs until
-  // statement_timeout. Keep the same default as session URLs so Promise.all
-  // on public pages can run.
+  // Transaction-mode Supavisor cannot pipeline: a query sent while another is
+  // unanswered can hang forever. postgres.js pipelines whenever there are more
+  // concurrent queries than connections, whatever the pool size. Static
+  // generation renders many pages at once, so turn pipelining off for the
+  // build (0 = one query in flight per connection, the rest queue). Never use
+  // 0 at runtime: it breaks sql.begin(), which bookings and payments need.
   // Direct Supabase session URLs consume one limited database session per
   // live serverless instance. Keep that pool to one connection at runtime;
   // transaction pooler URLs can safely use the configured application pool.
@@ -69,6 +74,8 @@ export function resolvePostgresClientOptions(
 
   return {
     max,
+    max_pipeline:
+      transactionPooler && isBuildPhase ? 0 : DEFAULT_MAX_PIPELINE,
     prepare: !transactionPooler,
     idle_timeout: 20,
     // Fail fast enough for Vercel to return the app's database fallback before

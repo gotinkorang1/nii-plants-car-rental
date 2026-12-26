@@ -2,7 +2,7 @@ import { PublicActionBar } from "@/components/marketing/public-action-bar";
 import { PublicFooter, PublicHeader } from "@/components/marketing/public-header";
 import { SiteRail } from "@/components/marketing/site-rail";
 import { SkipLink } from "@/components/ui/skip-link";
-import { getSiteSettings } from "@/lib/settings/get-site-settings";
+import { getCachedSiteSettings } from "@/lib/settings/get-site-settings";
 import { toPublicContact } from "@/lib/settings/public-contact";
 
 export async function MarketingChrome({
@@ -10,7 +10,7 @@ export async function MarketingChrome({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = await getSiteSettings();
+  const settings = await getCachedSiteSettings();
   const contact = toPublicContact(settings);
 
   return (
