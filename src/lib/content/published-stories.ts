@@ -1,5 +1,6 @@
 import "server-only";
 
+import { retryPublicPageSoon } from "@/lib/cache/public-site";
 import { GALLERY_ALBUMS } from "@/lib/content/gallery";
 import { getWebsiteMediaPublicUrl } from "@/lib/content/media-url";
 import { marketingImages, type MarketingImage } from "@/lib/content/marketing-images";
@@ -170,11 +171,20 @@ export async function listPublishedStories(): Promise<PublicStory[]> {
 export async function getPublishedStory(
   slug: string,
 ): Promise<PublicStory | undefined> {
-  const row = await getPublishedStoryRow(slug);
+  const article = NEWS_ARTICLES.find((item) => item.slug === slug);
+  let row: Awaited<ReturnType<typeof getPublishedStoryRow>>;
+  try {
+    row = await getPublishedStoryRow(slug);
+  } catch (error) {
+    if (!article) {
+      throw error;
+    }
+    await retryPublicPageSoon();
+    return fromStaticArticle(article);
+  }
   if (row) {
     return fromStoryRow(row) ?? undefined;
   }
-  const article = NEWS_ARTICLES.find((item) => item.slug === slug);
   return article ? fromStaticArticle(article) : undefined;
 }
 

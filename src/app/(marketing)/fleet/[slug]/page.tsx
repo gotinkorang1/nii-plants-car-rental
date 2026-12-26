@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CatalogueDailyRate } from "@/components/fleet/catalogue-daily-rate";
@@ -8,6 +7,7 @@ import { ModelGallery } from "@/components/fleet/model-gallery";
 import { JsonLd } from "@/components/marketing/json-ld";
 import { PageEyebrow, SectionHeading } from "@/components/marketing/page-intro";
 import { PageTrail } from "@/components/marketing/page-trail";
+import { SiteLink as Link } from "@/components/marketing/site-link";
 import { Button } from "@/components/ui/button";
 import {
   vehicleSeoDescription,
@@ -23,6 +23,12 @@ import { kwToHp } from "@/lib/vehicle-data/normalize";
 type VehicleDetailPageProps = {
   params: Promise<{ slug: string }>;
 };
+
+// An empty list still opts the route into ISR: each page is rendered on its
+// first visit, then served from the cache instead of on every request.
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,

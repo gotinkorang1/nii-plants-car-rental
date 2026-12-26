@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { unstable_cache } from "next/cache";
 import { Building2, Plane } from "lucide-react";
 
 import { BookingSearchWidget } from "@/components/marketing/booking-search-widget";
@@ -28,19 +27,6 @@ import {
 import { getFeaturedModels } from "@/lib/fleet/get-featured-models";
 import { getSiteSettings } from "@/lib/settings/get-site-settings";
 import { toPublicContact } from "@/lib/settings/public-contact";
-
-const getCachedHomeData = unstable_cache(
-  async () => {
-    const settings = await getSiteSettings();
-    const locations = await getPublicOfficePickupLocations();
-    const featuredModels = await getFeaturedModels(3).catch(() => []);
-    const faqs = await getPublishedFaqs();
-    const stories = await listPublishedStories();
-    return [settings, locations, featuredModels, faqs, stories] as const;
-  },
-  ["public-home-data"],
-  { revalidate: 300, tags: ["public-home"] },
-);
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
@@ -98,7 +84,12 @@ const services = [
 ] as const;
 
 export default async function HomePage() {
-  const [settings, locations, featured, faqs, stories] = await getCachedHomeData();
+  // Sequential on purpose: the runtime database pool can be one connection.
+  const settings = await getSiteSettings();
+  const locations = await getPublicOfficePickupLocations();
+  const featured = await getFeaturedModels(3);
+  const faqs = await getPublishedFaqs();
+  const stories = await listPublishedStories();
   const contact = toPublicContact(settings);
   const previewFaqs = faqs.slice(0, 4);
   const faqSchema = faqPageJsonLd(previewFaqs);

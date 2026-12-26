@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { CalendarCheck, MessageCircle } from "lucide-react";
 
+import { SiteLink as Link } from "@/components/marketing/site-link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

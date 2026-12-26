@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { writeAuditLog } from "@/lib/audit/write-audit-log";
 import { requireRoleAction } from "@/lib/auth/require-role";
 import { RATES_MANAGE_ROLES } from "@/lib/availability/permissions";
+import { refreshPublicSite } from "@/lib/cache/public-site";
 import { tryGetDb } from "@/lib/db";
 import { vehicleClasses, vehicleModels } from "@/lib/db/schema";
 import {
@@ -17,19 +18,16 @@ import {
   modelCatalogueRatesSchema,
 } from "@/lib/validation/rates";
 
-function revalidateRatePages(input?: { classId?: string; modelId?: string; modelSlug?: string }) {
+function revalidateRatePages(input?: { classId?: string; modelId?: string }) {
   revalidatePath("/admin/rates");
   revalidatePath("/admin/fleet/classes");
   revalidatePath("/admin/fleet/models");
-  revalidatePath("/fleet");
+  refreshPublicSite();
   if (input?.classId) {
     revalidatePath(`/admin/fleet/classes/${input.classId}`);
   }
   if (input?.modelId) {
     revalidatePath(`/admin/fleet/models/${input.modelId}`);
-  }
-  if (input?.modelSlug) {
-    revalidatePath(`/fleet/${input.modelSlug}`);
   }
 }
 
@@ -109,10 +107,7 @@ export async function updateModelCatalogueRatesAction(
   }
 
   const [existing] = await db
-    .select({
-      id: vehicleModels.id,
-      slug: vehicleModels.slug,
-    })
+    .select({ id: vehicleModels.id })
     .from(vehicleModels)
     .where(eq(vehicleModels.id, modelId))
     .limit(1);
@@ -135,6 +130,6 @@ export async function updateModelCatalogueRatesAction(
     metadata: parsed.data,
   });
 
-  revalidateRatePages({ modelId, modelSlug: existing.slug });
+  revalidateRatePages({ modelId });
   return { success: "Catalogue USD saved." };
 }

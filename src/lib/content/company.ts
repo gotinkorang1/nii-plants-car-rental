@@ -106,6 +106,12 @@ export const GROUP_OUTFITS = [
     detail:
       "Five furnished apartments at the Dansoman campus for visiting hire clients. Booked with staff, not as part of a self-drive checkout.",
   },
+  {
+    name: "PaperSource Ghana",
+    detail:
+      "Office stationery, A4 paper, printer toner and workplace supplies, delivered across Accra and Tema. Ordered there, not through this car-rental site.",
+    href: "https://www.papersourcegh.com/",
+  },
 ] as const;
 
 export const MANAGEMENT = {
